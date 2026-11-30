@@ -1,0 +1,12 @@
+# Build outputs
+.build/
+build/
+.swiftpm/
+
+# macOS & Xcode
+.DS_Store
+*.xcodeproj/
+*.xcworkspace/
+xcuserdata/
+*.xcuserstate
+DerivedData/

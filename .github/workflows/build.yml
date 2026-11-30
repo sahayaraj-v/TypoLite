@@ -1,0 +1,51 @@
+name: Build TypoLite
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+jobs:
+  build-macos:
+    name: Build macOS Universal App
+    runs-on: macos-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Show toolchain info
+        run: |
+          sw_vers
+          xcodebuild -version || true
+          swift --version
+
+      - name: Build with Swift Package Manager
+        run: swift build -c release
+
+      - name: Build Universal macOS App Bundle
+        run: |
+          chmod +x build.sh
+          ./build.sh --universal
+
+      - name: Verify Universal Binary & Bundle
+        run: |
+          test -d build/TypoLite.app
+          test -f build/TypoLite.app/Contents/Info.plist
+          test -f build/TypoLite.app/Contents/MacOS/TypoLite
+          lipo -info build/TypoLite.app/Contents/MacOS/TypoLite
+          codesign --verify --deep --strict --verbose=2 build/TypoLite.app
+
+      - name: Archive TypoLite.app
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent build/TypoLite.app build/TypoLite-macOS-universal.zip
+          ls -lh build/TypoLite-macOS-universal.zip
+
+      - name: Upload macOS App Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: TypoLite-macOS-universal
+          path: build/TypoLite-macOS-universal.zip
+          if-no-files-found: error
