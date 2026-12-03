@@ -2,6 +2,9 @@
 
 A tiny, zero-dependency, native macOS Markdown editor inspired by **Typora**, built in Swift + AppKit.
 
+> [!NOTE]
+> **Vibecoded Project:** This app is largely **vibecoded** (built with AI assistance as a lightweight, experimental project). It is provided as-is without guarantees—expect occasional quirks or rough edges, and always keep backups of important files. Issues, forks, and pull requests are welcome!
+
 ## Highlights
 
 - **Seamless Live Preview (WYSIWYM)** — Single distraction-free writing canvas with no split pane. Markdown markers (`#`, `**`, `*`, `~~`, `` ` ``, `> `, `- `, `[text](url)`) render cleanly in place and reveal automatically when your cursor enters them.
