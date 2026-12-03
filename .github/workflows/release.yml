@@ -1,0 +1,60 @@
+name: Release TypoLite
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing GitHub Release tag to attach the macOS app bundle to (e.g. v1.0.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  release-macos:
+    name: Build & Attach macOS Universal App
+    runs-on: macos-latest
+
+    steps:
+      - name: Resolve release tag
+        id: meta
+        run: |
+          if [ "${{ github.event_name }}" = "release" ]; then
+            TAG="${{ github.event.release.tag_name }}"
+          else
+            TAG="${{ inputs.tag }}"
+          fi
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Checkout tagged ref
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ steps.meta.outputs.tag }}
+
+      - name: Build Universal macOS App Bundle
+        run: |
+          chmod +x build.sh
+          ./build.sh --universal
+
+      - name: Verify Universal Binary & Bundle
+        run: |
+          lipo -info build/TypoLite.app/Contents/MacOS/TypoLite
+          codesign --verify --deep --strict --verbose=2 build/TypoLite.app
+
+      - name: Package & Checksum
+        run: |
+          ditto -c -k --sequesterRsrc --keepParent build/TypoLite.app build/TypoLite-macOS-universal.zip
+          (cd build && shasum -a 256 TypoLite-macOS-universal.zip > SHA256SUMS.txt)
+          cat build/SHA256SUMS.txt
+
+      - name: Upload Release Assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "${{ steps.meta.outputs.tag }}" \
+            build/TypoLite-macOS-universal.zip \
+            build/SHA256SUMS.txt \
+            --clobber
